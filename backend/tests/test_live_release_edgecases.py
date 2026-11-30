@@ -4,7 +4,7 @@ These tests use a mocked provider response; they do not claim a live-model
 pass. Re-run the frozen release suite with real credentials before merging.
 """
 
-from .test_v06_constraints import Customer, DATES, inject
+from .test_v06_constraints import DATES, Customer, inject
 
 
 def test_negated_ceiling_not_misread_as_price_floor(client, monkeypatch):
@@ -33,9 +33,7 @@ def test_negated_ceiling_not_misread_as_price_floor(client, monkeypatch):
 
 def test_explicit_out_of_range_ordinal_returns_conflict_before_model(client, monkeypatch):
     customer = Customer(client)
-    result = customer.discover(
-        "Tempe SUV from 2031-04-01 to 2031-04-08 at most $950 monthly"
-    )
+    result = customer.discover("Tempe SUV from 2031-04-01 to 2031-04-08 at most $950 monthly")
     assert result["ids"] == [6, 7]
     response = client.post(
         customer.root + "/rentals/ask",
