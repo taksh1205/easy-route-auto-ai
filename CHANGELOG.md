@@ -4,6 +4,26 @@ All releases are reviewed, independently reproduced builds of Taksh Pathak's por
 implementation. Per-release evidence lives in [`docs/history/`](docs/history) and, for the
 current release, in [`docs/v06/`](docs/v06).
 
+## v0.6.1
+
+Targeted fixes for the three live-planner failures recorded in v0.6.0. No change to quote,
+approval or transaction code, schema, seed data, UI or evaluation labels.
+
+### Fixed
+- **"Can't go over $950" rejected as a price floor.** The server's comparator pre-check now
+  reads negated floors as maximum ceilings, so the model's correct plan is no longer overruled.
+- **Terse complete searches and strict maximum prices** are described explicitly in the
+  provider prompt.
+- **An explicitly requested result number outside the displayed list** now returns HTTP 409
+  even when the model would ask for clarification.
+
+### Verified
+- Live planner (`gpt-5.4-mini-2026-03-17`) on frozen `release_v06`: 11/11 scenarios and 28/28
+  steps in 2 of 2 runs, versus 9/11 for v0.6.0 in two same-day reruns. 0 unintended writes,
+  0 silent relaxations, 0 constraint-violating vehicles. This set motivated the fixes, so it is
+  not a held-out result.
+- 142 backend tests pass (5 PostgreSQL-only skipped locally); lint and format clean.
+
 ## v0.6.0
 
 Release gates from the independent v0.5.1 review, each reproduced before it was fixed.
