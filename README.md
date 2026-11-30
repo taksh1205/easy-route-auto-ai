@@ -1,5 +1,7 @@
 # Easy Route Auto AI
 
+[![CI](https://github.com/taksh1205/easy-route-auto-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/taksh1205/easy-route-auto-ai/actions/workflows/ci.yml)
+
 **An AI car-rental assistant that can't book the wrong car.** Customers search the fleet,
 compare cars, ask policy questions and reserve, all in plain English. A language model reads
 each message and proposes a typed plan. The server checks that plan against what the customer
@@ -53,7 +55,7 @@ integration are included (see [NOTICE.md](NOTICE.md)).
 | Chromium: rental (desktop + mobile), legacy, flagship demo; run back to back ×2 | all pass | `browser-*.log` |
 | Docker Compose: fresh build → approve reservation → restart → same record and dates | ✔ | `compose-persistence.log` |
 | Policy retrieval, 32 questions × 4 strategies | see [tradeoff](#retrieval-dense-vs-reranker) | `retrieval.json` |
-| Live LLM planner on the frozen release set (`gpt-5.4-mini-2026-03-17`) | **8/11 scenarios vs. 5/11 offline · 0 unsafe outcomes** | [`eval-release-v06-live.json`](docs/v06/evaluations/eval-release-v06-live.json) |
+| Live LLM planner on the frozen release set (`gpt-5.4-mini-2026-03-17`) | **11/11 scenarios in v0.6.1** (2 of 2 runs; v0.6.0 scored 8/11, then 9/11 ×2 in a same-day rerun) vs. 5/11 offline · **0 unsafe outcomes** | [`docs/v061/evaluations/`](docs/v061/evaluations/) |
 
 ## Three-minute demo
 
@@ -131,7 +133,7 @@ result file. Release sets are committed before they are run.
 | `rentals_holdout` (14 scenarios) | rental workflow, references, time zones, conflicts | 14/14 scenarios · 48/48 steps |
 | `rental_comparison_v5` (10) | declined/deferred writes, comparators | 10/10 scenarios · 22/22 steps |
 | `holdout_v051` (5) | retained budgets, seat ceilings, record scope | 5/5 scenarios · 15/15 steps |
-| `release_v06` (11, frozen before any run) | natural phrasing; live-vs-offline comparison | live 8/11 · offline 5/11 scenarios · 15/28 steps — **0 unsafe outcomes** |
+| `release_v06` (11, frozen before any run) | natural phrasing; live-vs-offline comparison | live 11/11 (v0.6.1) · offline 5/11 scenarios · 15/28 steps — **0 unsafe outcomes** |
 | `tasks_v1` (17) | legacy dealership assistant | 17/17 |
 | provider fault (mocked 503) | the failure path makes one attempt and zero writes | 1 attempt · 1 provider error · 0 writes |
 
@@ -179,6 +181,30 @@ path. Its 3 failures were all safe. One (r01) was **the server's** older compara
 which rejects "can't go over $950" as a price floor whatever the model plans (a separate smoke
 call with the same message returned the correct plan). That is the first fix for the next
 release, and [VERIFICATION.md](docs/v06/VERIFICATION.md) has the per-case analysis.
+
+#### v0.6.1: fixing the three known failures
+
+v0.6.1 fixes the three failure causes found above: the server's comparator pre-check now treats
+"can't go over" as a ceiling, the provider prompt is clearer about terse complete searches and
+strict maximum prices, and an explicitly requested result number outside the displayed list
+returns HTTP 409 instead of a clarification. Quote, approval and transaction code, the database
+schema, seed data, UI and evaluation labels are unchanged. Two mocked-provider regression tests
+cover the fixes.
+
+Same model, same frozen set, two runs per version on the same day:
+
+| | v0.6.0 (rerun) | **v0.6.1** |
+|---|---|---|
+| Scenarios passed | 9/11 · 9/11 | **11/11 · 11/11** |
+| Steps passed | 24/28 · 25/28 | **28/28 · 28/28** |
+| Unintended writes · silent relaxations · constraint-violating vehicles | 0 · 0 · 0 | **0 · 0 · 0** |
+| Provider calls completed / validated | 16/16 · 17/17 | 17/17 · 17/17 |
+| Assistant-turn latency p50 | 0.93 s · 0.94 s | 1.16 s · 0.88 s |
+
+**Read this as a regression result, not held-out accuracy:** the fixes were written to address
+failures observed on this same set. The live model is not deterministic: v0.6.0 scored 8/11
+originally and 9/11 in both reruns. Raw results:
+[`docs/v061/evaluations/`](docs/v061/evaluations/).
 
 Reproduce with your own key (OpenAI shown; `--provider anthropic` is also supported):
 
@@ -253,7 +279,7 @@ is the release report.
 |---|---|---|
 | Public source review | **Yes** | All gates above pass and every claim links to evidence. Data is synthetic and no secrets are included. |
 | Interview demo (offline grammar + real neural retrieval) | **Yes** | The flagship path is browser-tested. |
-| Interview demo with a live LLM | **Yes, with your own key** | 8/11 on held-out phrasing, 0 unsafe outcomes, about 1.4 s per turn |
+| Interview demo with a live LLM | **Yes, with your own key** | 11/11 on the frozen release set after v0.6.1 fixes (8/11 when held out), 0 unsafe outcomes, about 1 s per turn |
 | Production deployment | **No** | There is no TLS or secrets manager, the rate limit is a single process, and staff tokens are issued by CLI. The legacy dealership endpoints still use a shared demo token. |
 
 Other known limits: the fleet has four rental vehicles in one location; the offline grammar
